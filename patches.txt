@@ -1,0 +1,30 @@
+# Lenovo ThinkCentre M93p (10AA) — BIOS WiFi whitelist (Error 1802) bypass
+# BIOS revision: FBKTE0A (Dec 2021, latest Lenovo release as of writing)
+#
+# Strategy: NOP the single JNE inside the per-PCI-device whitelist comparison
+# routine that routes "no whitelist match" to the unauthorized return. With the
+# JNE gone, every PCI ID falls through to the success handler.
+#
+# Section type 10 = PE32 image. UEFIPatch transparently decompresses the
+# Tiano-compressed section, applies the byte change, recompresses, and
+# recomputes FFS file size + header/body 8-bit checksums.
+
+# --- ErrorMessage / WiFi whitelist enforcer ---
+# File GUID: CEC0D748-7232-413B-BDC6-2ED84F5338BC
+# Despite the misleading "ErrorMessage" name, this PE32 contains the actual
+# whitelist comparison code: 31 hardcoded `CMP EAX, imm32` instructions against
+# allowed PCI VID:DID pairs (Intel 8086:0888/088F/08B2/0895/088E/0893/153A/0085,
+# Broadcom 14E4:43B1/4358/4365/4359/4727, Realtek 10EC:8179/B723/818B), arranged
+# as two scan blocks of 16 entries each. Both blocks converge on a single JNE
+# at PE-relative 0x450F that decides success vs. unauthorized.
+#
+# Patch site context (PE-relative bytes 0x4508–0x4513):
+#   74 07           JE  +0x07          (last short JE in scan block 2)
+#   3D EC 10 8B 81  CMP EAX, 0x818B10EC (Realtek RTL8723BE, last whitelist entry)
+#   75 17           JNE +0x17 -> 0x4528 MOV AL,DIL = unauthorized return
+#   48 03 DF        ADD RBX, RDI       (success handler)
+#
+# Replacement: change the JNE (75 17) to two NOPs (90 90); leave everything
+# else identical. Net effect: when no whitelist entry matches, control falls
+# straight through to the success handler.
+CEC0D748-7232-413B-BDC6-2ED84F5338BC 10 P:74073DEC108B8175174803DF:74073DEC108B8190904803DF

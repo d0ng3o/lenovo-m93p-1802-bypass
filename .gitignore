@@ -1,0 +1,29 @@
+# SPI flash dumps and patched outputs — user-specific (contain MAC, serials)
+# and large; never commit. Users provide their own dumps to reproduce the patch.
+bios_dump/
+
+# Lenovo's BIOS update package — download from Lenovo, do not redistribute.
+FBJYE0USA/
+
+# UEFIExtract output trees (large, regenerable)
+*.dump/
+*.report.txt
+*.guids.csv
+
+# UEFITool source archives (kept locally for traceability; the .exe binaries
+# in tools/ are committed; the .zip archives are not)
+tools/*.zip
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude session state — local-only
+.claude/
